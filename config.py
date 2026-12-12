@@ -4,7 +4,7 @@ import pathlib
 import connexion
 from flask_sqlalchemy import SQLAlchemy
 from flask_marshmallow import Marshmallow # Marshmallow is a library for converting complex data types, such as objects, to and from native Python data types. It is often used for serializing and deserializing data in web applications.
-# make sure marshmallow is installed in virtual environment
+# make sure flask, connexion and marshmallow are installed in virtual environment
 
 basedir = pathlib.Path(__file__).parent.resolve() # Get the absolute path of the directory containing this file
 connex_app = connexion.App(__name__, specification_dir=basedir) # Create a Connexion application instance with the current module name and the specification directory set to the base directory

@@ -10,6 +10,7 @@ from config import db, ma
 
 # need views and triggers - vw_PublicProfile = from user and profile: userid, username, location, bio
 #                           trg_LogNewUser = when new user added, insert fields from user table into newuserlog table, with timestamp of creation.
+# create CRUDs not just for user table but for trails and settings too
 
 class Profile(db.Model):
     __tablename__ = "Profiles"
@@ -42,7 +43,7 @@ class UserTrails(db.Model):
 
 
 class NewUserLog(db.Model): # logged when a new user is created, to keep track of when and who created the account. Required for trigger
-    __tablename__ = "NewUserLogins"
+    __tablename__ = "NewUserLog"
     __table_args__ = {"schema": "CW2"}
 
     LogId = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -50,15 +51,36 @@ class NewUserLog(db.Model): # logged when a new user is created, to keep track o
     Username = db.Column(db.String(50), nullable=False)
     CreatedAt = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: pytz.utc.localize(datetime.utcnow()))  # set default to current UTC time
 
+
 # clases above user are dependent on user table, so user table must be defined last. Otherwise, the foreign key references will not work correctly.
 class User(db.Model):
     __tablename__ = "Users"
     __table_args__ = {"schema": "CW2"}
 
     UserId = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    Email = db.Column(db.String(100), unique=True, nullable=False)
+    Username = db.Column(db.String(50), unique=True, nullable=False)
+    Email = db.Column(db.String(100), unique=True, nullable=True) # set to true so can create user with only username
     Role = db.Column(db.String(50), nullable=False)
-    # can I remove password field from database if API authenticates? would be more secure
+    # can I remove password field from database if API authenticates? would be more secure since wouldn't be storing it
+    profile = db.relationship(
+        Profile,
+        backref="user",
+        uselist=False, # means each user can only have one profile each.
+        cascade="all, delete-orphan", # when user deleted, profile deleted.
+        single_parent=True, 
+    )
+    usersettings = db.relationship(
+        UserSettings,
+        backref="user",
+        cascade="all, delete-orphan", # when user deleted, settings deleted.
+        single_parent=True,
+    )
+    usertrails = db.relationship(
+        UserTrails,
+        backref="user",
+        cascade="all, delete-orphan", # when user deleted, trails deleted.
+        single_parent=True,
+    )
 
 
 class Setting(db.Model):
@@ -68,6 +90,8 @@ class Setting(db.Model):
     SettingId = db.Column(db.Integer, primary_key=True, autoincrement=True)
     SettingName = db.Column(db.String(100), unique=True, nullable=False)
     DefaultValue = db.Column(db.String(50), nullable=False)
+    # can explain how in real applications, would need to store all potential settings choices. But not for this coursework as that isn't the focus.
+    # e.g privacy = public, private, friends only. But for this coursework, just need to store the default value and allow user to change it to any string value they want.
 
 
 class Trail(db.Model):
@@ -78,6 +102,7 @@ class Trail(db.Model):
     TrailName = db.Column(db.String(100), unique=True, nullable=False)
 
 
+#####
 # create schemas for the models to serialize and deserialize data using Marshmallow
 
 class ProfileSchema(ma.SQLAlchemyAutoSchema):
