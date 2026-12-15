@@ -1,0 +1,206 @@
+openapi: 3.0.0
+info:
+  title: Country Trust API
+  version: 1.0.0
+  description: API for the Country Trust application.
+
+servers:
+  - url: "/api"
+    description: API endpoint
+
+components:
+  schemas:
+
+    UserInput: # schema for user input when creating or updating a user
+      type: object
+      required: # email not required. in put, including it will update it but omitting it will leave it as-is. in post, omitting it will leave it as null. 
+        - Username
+      properties:
+        Username:
+          type: string
+        Email:
+          type: string
+          format: email
+          nullable: true
+
+    User:
+      type: object
+      required:
+        - UserId
+        - Username
+        - Role
+      properties:
+        UserId:
+          type: integer
+          readOnly: true
+        Username:
+          type: string
+        Email:
+          type: string
+          format: email
+          nullable: true
+        Role:
+          type: string
+
+    Authentication:
+      type: object
+      required:
+        - Email
+        - Password
+      properties:
+        Email:
+          type: string
+          format: email
+        Password:
+          type: string
+          format: password
+
+  parameters:
+    UserId: 
+      name: user_id
+      description: The ID of the user
+      in: path
+      required: true
+      schema:
+        type: integer
+    
+paths:
+
+  /users:
+
+    get:
+      operationId: users.get_all_users
+      tags:
+        - Users
+      summary: Get all users
+      responses:
+        '200':
+          description: A list of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+    post:
+      operationId: users.create_user
+      tags:
+        - Users
+      summary: Create a new user
+      requestBody:
+        x-body-name: user_data
+        description: User object that needs to be added
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /users/{user_id}:
+  
+    get:
+      operationId: users.get_user_by_id
+      tags:
+        - Users
+      summary: Get a user by ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    put: # even if only one field is changed, whole user object is sent through put operation and the whole thing is re-saved, including the one updated field.
+      operationId: users.update_user
+      tags:
+        - Users
+      summary: Update a user by ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        x-body-name: user_data
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '200':
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    delete:
+      operationId: users.delete_user
+      tags:
+        - Users
+      summary: Delete a user by ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User with id 42 has been deleted.
+
+  /auth/login:
+  # swagger endpoint to demostrate authentication through another API.
+    post:
+      operationId: users.login
+      tags:
+        - Authentication
+      summary: Authenticate a user
+      requestBody:
+        x-body-name: auth_data
+        description: User credentials for authentication
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+      responses:
+        '200':
+          description: Authentication sucessful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication failed
+
+  # /users/{user_id}/profile
+  # # get user profile information (username, email, role) by user ID
+
+  # /users/{user_id}/trails
+  # # get user trails information (trails completed, trails in progress) by user ID
+
+  # /users/{user_id}/settings  
+  # # get user settings information (notification preferences, privacy settings) by user ID
+
+  # /settings
+  # # endpoint for settings table 
+
+  # /users/{user_id}/public_profile
+  # # implement and show view vw_PublicProfile
+

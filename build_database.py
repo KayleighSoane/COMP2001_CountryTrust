@@ -82,7 +82,7 @@ SETTINGS_DATA = [
     { "settingname": "Theme", "defaultvalue": "Light" }, # setting id is auto incremented, so don't need to specify
     { "settingname": "Language", "defaultvalue": "English" },
     { "settingname": "Notifications", "defaultvalue": "Enabled" },
-    { "settingname": "Email Preferences", "defaultvalue": "Subscribed" }
+    { "settingname": "Email Preferences", "defaultvalue": "Enabled" }
 ]
 
 TRAILS_DATA = [
