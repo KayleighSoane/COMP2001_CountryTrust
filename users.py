@@ -48,7 +48,7 @@ def get_all_users():
 
 # used to get a a single user's data
 def get_user_by_id(user_id):
-    user = User.query.filter(User.UserId == user_id).one_or_none()  # returns user object if found, else None
+    user = User.query.get(user_id) # query.get searches for the primary key (user id) and returns the user object if found, else None
     if user:
         return User_schema.dump(user), 200
     else: 
@@ -83,7 +83,7 @@ def create_user(user_data): # user_data will have username, role and possible em
 
 
 def update_user(user_id, user_data): # update user data (username / email)
-    existing_user = User.query.filter(User.UserId == user_id).one_or_none()  # returns user object if found, else None
+    existing_user = User.query.get(user_id) # returns user object if found, else None
 
     if existing_user:
         update_role = {**user_data, "Role": existing_user.Role}  # maintain the existing role, ensure it can't be changed through API
@@ -96,7 +96,7 @@ def update_user(user_id, user_data): # update user data (username / email)
 
 
 def delete_user(user_id):
-    existing_user = User.query.filter(User.UserId == user_id).one_or_none()  # returns user object if found, else None
+    existing_user = User.query.get(user_id) 
 
     if existing_user:
         db.session.delete(existing_user) # deleting user deletes profile, settings and trails too

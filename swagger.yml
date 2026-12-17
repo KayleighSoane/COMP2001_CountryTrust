@@ -11,7 +11,7 @@ servers:
 components:
   schemas:
 
-    UserInput: # schema for user input when creating or updating a user
+    UserInput: # schema for request input when creating or updating a user
       type: object
       required: # email not required. in put, including it will update it but omitting it will leave it as-is. in post, omitting it will leave it as null. 
         - Username
@@ -55,7 +55,49 @@ components:
           type: string
           format: password
 
-  parameters:
+    SettingInput: # schema for request input when creating or updating a setting
+      type: object
+      required:
+        - SettingName
+        - DefaultValue
+      properties:
+        SettingName:
+          type: string
+        DefaultValue:
+          type: string
+
+    Settings: # schema for request response / output from API call
+      type: object
+      required:
+        - SettingId
+        - SettingName
+        - DefaultValue
+      properties:
+        SettingId:
+          type: integer
+          readOnly: true
+        SettingName:
+          type: string
+        DefaultValue:
+          type: string
+
+    UserSettings: # schema for request response / output from API call
+      type: object
+      required:
+        - UserId  
+        - SettingId
+        - SettingChoice
+      properties:
+        UserId:
+          type: integer
+          readOnly: true
+        SettingId:
+          type: integer
+          readOnly: true
+        SettingChoice:
+          type: string
+
+  parameters: 
     UserId: 
       name: user_id
       description: The ID of the user
@@ -63,8 +105,42 @@ components:
       required: true
       schema:
         type: integer
+
+    SettingId:
+      name: setting_id
+      description: The ID of the setting
+      in: path
+      required: true
+      schema:
+        type: integer
+
     
 paths:
+
+  /auth/login:
+
+    post:
+      operationId: users.login
+      tags:
+        - Authentication
+      summary: Authenticate a user
+      requestBody:
+        x-body-name: auth_data
+        description: User credentials for authentication
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Authentication'
+      responses:
+        '200':
+          description: Authentication sucessful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication failed
 
   /users:
 
@@ -162,45 +238,153 @@ paths:
                 properties:
                   message:
                     type: string
-                    example: User with id 42 has been deleted.
+                    example: User with id 21 has been deleted.
 
-  /auth/login:
-  # swagger endpoint to demostrate authentication through another API.
-    post:
-      operationId: users.login
+  /settings:
+
+    get:
+      operationId: settings.get_all_settings
       tags:
-        - Authentication
-      summary: Authenticate a user
+        - Settings
+      summary: Get all settings
+      responses:
+        '200':
+          description: A list of settings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Settings'
+
+    post:
+      operationId: settings.create_setting
+      tags:
+        - Settings
+      summary: Create a new setting
       requestBody:
-        x-body-name: auth_data
-        description: User credentials for authentication
+        x-body-name: setting_data
+        description: Setting object that needs to be added
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Authentication'
+              $ref: '#/components/schemas/SettingInput'
       responses:
-        '200':
-          description: Authentication sucessful
+        '201':
+          description: Setting created successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
-        '401':
-          description: Authentication failed
+                  $ref: '#/components/schemas/Settings'
+
+  /settings/{setting_id}:
+
+    get:
+      operationId: settings.get_setting_by_id
+      tags:
+        - Settings
+      summary: Get a setting by ID
+      parameters:
+        - $ref: '#/components/parameters/SettingId'
+      responses:
+        '200':
+          description: Setting found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+
+    put:
+      operationId: settings.update_setting
+      tags:
+        - Settings
+      summary: Update a setting by ID
+      parameters:
+        - $ref: '#/components/parameters/SettingId'
+      requestBody:
+        x-body-name: setting_data
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingInput'
+      responses:
+        '200':
+          description: Setting updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+
+    delete:
+      operationId: settings.delete_setting
+      tags:
+        - Settings
+      summary: Delete a setting by ID
+      parameters:
+        - $ref: '#/components/parameters/SettingId'
+      responses:
+        '200':
+          description: Setting deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Setting with id 21 has been deleted.
+    
+  /users/{user_id}/settings: # get user setting info by user id
+
+    get:
+      operationId: settings.get_usersettings
+      tags:
+        - User Settings
+      summary: Get user settings by user ID
+      parameters:
+        - $ref: '#/components/parameters/UserId' # input is user id
+      responses:
+        '200':
+          description: User settings found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSettings' # output is an array of settings objects for that user
+
+  /users/{user_id}/settings/{setting_id}: # update user setting info by user id and setting id
+
+    put:
+      operationId: settings.update_usersetting
+      tags:
+        - User Settings
+      summary: Update user setting choice by user ID and setting ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/SettingId' 
+      requestBody:
+        x-body-name: setting_choice
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: User settings updated successfully
+          content:
+            application/json:
+              schema:
+                  $ref: '#/components/schemas/UserSettings' 
 
   # /users/{user_id}/profile
   # # get user profile information (username, email, role) by user ID
 
   # /users/{user_id}/trails
   # # get user trails information (trails completed, trails in progress) by user ID
-
-  # /users/{user_id}/settings  
-  # # get user settings information (notification preferences, privacy settings) by user ID
-
-  # /settings
-  # # endpoint for settings table 
-
-  # /users/{user_id}/public_profile
-  # # implement and show view vw_PublicProfile
 
