@@ -4,10 +4,9 @@ from models import User, Setting, Trail, Profile, UserSettings, UserTrails
 # predefined sample data
 USER_DATA = [ # all user data in one dictionary, with related data from other tables included as nested dictionaries/lists
     {
-        "userid": 1,
         "username": "Grace Hopper",
         "email": "grace@plymouth.ac.uk",
-        "role": "user",
+        "role": "admin",
         "profile": [
             {
                 "location": "New York, USA",
@@ -18,18 +17,17 @@ USER_DATA = [ # all user data in one dictionary, with related data from other ta
             }
         ],
         "usersettings": [
-            { "settingname": "Theme", "settingchoice": "Dark" },
+            { "settingname": "Theme", "settingchoice": "Dark" }, # uses settings names instead of ids. Still saved in table as ids.
             { "settingname": "Language", "settingchoice": "English" },
             { "settingname": "Notifications", "settingchoice": "Enabled" },
             { "settingname": "Email Preferences", "settingchoice": "Disabled" }
         ],
         "usertrails": [
-            { "trailname": "Saltram House" }, # use trail names instead of id since ids are auto-incremented and may change. table will still only store user id and trail id, but code below uses trail name to get the id
+            { "trailname": "Saltram House" }, # use trail names instead of id since ids are auto-incremented and may change. still saved in table as ids.
             { "trailname": "Plymbridge Woods" }
         ],
     },
     {
-        "userid": 2,
         "username": "Tim Berners-Lee",
         "email": "tim@plymouth.ac.uk",
         "role": "user",
@@ -53,7 +51,6 @@ USER_DATA = [ # all user data in one dictionary, with related data from other ta
         ]
     },
     {
-        "userid": 3,
         "username": "Ada Lovelace",
         "email": "ada@plymouth.ac.uk",
         "role": "user",

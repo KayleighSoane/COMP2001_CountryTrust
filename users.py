@@ -5,8 +5,6 @@
 # update user (name / email)
 # delete user
 
-from functools import partial
-
 from flask import abort
 
 import requests
@@ -41,6 +39,20 @@ def authenticate_user(email, password):
         return None
 
 
+# For admin-only endpoints, needs to check current user's role
+# simple, uses user-inputted user id. Real-world apps would use authorization tokens.
+def check_admin_role(current_userid):
+    if not current_userid:
+        abort(400, "Current user id is required")  # returns 400 error if current user id is not provided and stops function from continuing
+    current_user = User.query.get(current_userid) # gets matching user from database
+    if current_user is None:
+        abort(404, f"User {current_userid} not found")  # returns 404 error if user not found
+    elif current_user.Role != "admin": # checks if user in database contains admin role
+        abort(403, "Access denied. Admin privileges required.")
+    else: 
+        return True, 200
+
+
 def get_all_users():
     users = User.query.all()
     return Users_schema.dump(users)  # returns list of all users in JSON format
@@ -52,11 +64,10 @@ def get_user_by_id(user_id):
     if user:
         return User_schema.dump(user), 200
     else: 
-        abort (404, f"Person with id {user_id} not found")  # returns 404 error if user not found
+        abort (404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
-def create_user(user_data): # user_data will have username, role and possible email. passowrd won't be passed here as it isn't stored and is handled through the authentication API.
-# create default settings and a profile page
+def create_user(user_data): 
     username = user_data.get("Username")
     if not (username): abort(400, "Username is required")  # returns 400 error if username is not provided and stops function from continuing
 
@@ -77,7 +88,7 @@ def create_user(user_data): # user_data will have username, role and possible em
         db.session.commit()
         return User_schema.dump(new_user), 201  # returns newly created user in JSON format
     else:
-        abort(409, f"User with username {username} already exists")  # returns 409 error if user with same username already exists
+        abort(409, f"Username {username} already in use")  # returns 409 error if user with same username already exists
 
 # do i need to worry about adding new user credentials to the authenticator API?
 
@@ -86,13 +97,13 @@ def update_user(user_id, user_data): # update user data (username / email)
     existing_user = User.query.get(user_id) # returns user object if found, else None
 
     if existing_user:
-        update_role = {**user_data, "Role": existing_user.Role}  # maintain the existing role, ensure it can't be changed through API
-        updated_user = User_schema.load(update_role, instance=existing_user, session=db.session)  # load user data into exising user model
+        maintain_role = {**user_data, "Role": existing_user.Role}  # maintain the existing role, ensure it can't be changed through API
+        updated_user = User_schema.load(maintain_role, instance=existing_user, session=db.session)  # load user data into exising user model
         db.session.merge(updated_user)  # merge changes into existing user object
         db.session.commit()  # commit changes to database
         return User_schema.dump(updated_user), 200
     else :
-        abort(404, f"User with id {user_id} not found")  # returns 404 error if user not found
+        abort(404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
 def delete_user(user_id):
@@ -101,6 +112,6 @@ def delete_user(user_id):
     if existing_user:
         db.session.delete(existing_user) # deleting user deletes profile, settings and trails too
         db.session.commit()
-        return {"message": f"User with id {user_id} has been deleted."}, 200
+        return {"message": f"User {user_id} has been deleted."}, 200
     else: 
-        abort(404, f"User with id {user_id} not found")  # returns 404 error if user not found
+        abort(404, f"User {user_id} not found")  # returns 404 error if user not found

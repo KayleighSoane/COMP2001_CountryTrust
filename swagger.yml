@@ -97,6 +97,19 @@ components:
         SettingChoice:
           type: string
 
+    UserTrails: # schema for request response / output from API call
+      type: object
+      required:
+        - UserId  
+        - TrailId
+      properties:
+        UserId:
+          type: integer
+          readOnly: true
+        TrailId:
+          type: integer
+          readOnly: true
+
   parameters: 
     UserId: 
       name: user_id
@@ -109,6 +122,14 @@ components:
     SettingId:
       name: setting_id
       description: The ID of the setting
+      in: path
+      required: true
+      schema:
+        type: integer
+
+    TrailId:
+      name: trail_id
+      description: The ID of the trail
       in: path
       required: true
       schema:
@@ -179,6 +200,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '409':
+          description: User with the same username already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Username 'john_doe' already in use.
+        '400':
+          description: Username required but not provided
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Username is required.
 
   /users/{user_id}:
   
@@ -196,6 +241,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '404':
+          description: Invalid user ID supplied
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User 21 not found.
 
     put: # even if only one field is changed, whole user object is sent through put operation and the whole thing is re-saved, including the one updated field.
       operationId: users.update_user
@@ -218,6 +275,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User with id 21 does not exist.
 
     delete:
       operationId: users.delete_user
@@ -239,6 +308,18 @@ paths:
                   message:
                     type: string
                     example: User with id 21 has been deleted.
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User with id 21 does not exist.
 
   /settings:
 
@@ -277,6 +358,42 @@ paths:
             application/json:
               schema:
                   $ref: '#/components/schemas/Settings'
+        '409':
+          description: Setting with the same name already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Setting 'theme' already exists.
+        '400':
+          description: Setting name and default value required but not provided
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: SettingName and DefaultValue are required.
+        '403':
+          description: User does not have permission to create setting
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Access denied. Admin privileges required.
 
   /settings/{setting_id}:
 
@@ -294,6 +411,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Settings'
+        '404':
+          description: Setting not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Setting with id 21 does not exist.
 
     put:
       operationId: settings.update_setting
@@ -316,6 +445,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Settings'
+        '404':
+          description: Setting not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Setting with id 21 does not exist.
+        '403':
+          description: User does not have permission to update setting
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Access denied. Admin privileges required.
 
     delete:
       operationId: settings.delete_setting
@@ -337,7 +490,31 @@ paths:
                   message:
                     type: string
                     example: Setting with id 21 has been deleted.
-    
+        '404':
+          description: Setting not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Setting with id 21 does not exist.
+        '403':
+          description: User does not have permission to delete setting
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Access denied. Admin privileges required.
+
   /users/{user_id}/settings: # get user setting info by user id
 
     get:
@@ -356,6 +533,18 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/UserSettings' # output is an array of settings objects for that user
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User 21 not found.
 
   /users/{user_id}/settings/{setting_id}: # update user setting info by user id and setting id
 
@@ -381,6 +570,154 @@ paths:
             application/json:
               schema:
                   $ref: '#/components/schemas/UserSettings' 
+        '404':
+          description: User or user setting not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: UserSetting with user id 21 and setting id 21 not found.
+
+  /users/{user_id}/trails: # get user trails info by user id
+
+    get:
+      operationId: trails.get_usertrails
+      tags:
+        - User Trails
+      summary: Get user trails by user ID
+      parameters:
+        - $ref: '#/components/parameters/UserId' # input is user id
+      responses:
+        '200':
+          description: User trails found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserTrails' # output is an array of trails objects for that user
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User 21 not found.
+
+  /users/{user_id}/trails/{trail_id}:
+
+    get:
+      operationId: trails.get_usertrail
+      tags:
+        - User Trails
+      summary: Get user trail by user ID and trail ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TrailId'
+      responses:
+        '200':
+          description: User trail found
+          content:
+            application/json:
+              schema:
+                  $ref: '#/components/schemas/UserTrails'
+        '404':
+          description: User or user trail not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Trail with id 21 does not exist for user with id 21.
+
+    post:
+      operationId: trails.add_usertrail
+      tags:
+        - User Trails
+      summary: Add a trail to a user by user ID and trail ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TrailId'
+      responses:
+        '201':
+          description: User trail added successfully
+          content:
+            application/json:
+              schema:
+                  $ref: '#/components/schemas/UserTrails'
+        '409':
+          description: User trail already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Trail with id 21 already exists for user with id 21.
+        '404':
+          description: User or trail not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User with id 21 or trail with id 21 does not exist.
+
+    delete:
+      operationId: trails.delete_usertrail
+      tags:
+        - User Trails
+      summary: Delete a trail from a user by user ID and trail ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TrailId'
+      responses:
+        '200':
+          description: User trail deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Trail with id 21 has been deleted from user with id 21.
+        '404':
+          description: User or user trail not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Trail with id 21 does not exist for user with id 21.
+
 
   # /users/{user_id}/profile
   # # get user profile information (username, email, role) by user ID
