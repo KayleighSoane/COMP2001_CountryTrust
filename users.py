@@ -5,11 +5,14 @@
 # update user (name / email)
 # delete user
 
+# change so that users can only update their own data unless theyre an admin?
+# = owner-or-admin
+
 from flask import abort
 
 import requests
 from config import db
-from models import Profile, Setting, User, User_schema, UserSettings, Users_schema
+from models import Profile, Setting, User, User_schema, Users_schema, UserSettings
 
 auth_url = "https://web.socem.plymouth.ac.uk/COMP2001/auth/api/users"
 
@@ -52,8 +55,9 @@ def check_admin_role(current_userid):
     else: 
         return True, 200
 
+def get_all_users(current_userid):
+    check_admin_role(current_userid)  # check if current user is admin, abort if not
 
-def get_all_users():
     users = User.query.all()
     return Users_schema.dump(users)  # returns list of all users in JSON format
 
@@ -89,8 +93,6 @@ def create_user(user_data):
         return User_schema.dump(new_user), 201  # returns newly created user in JSON format
     else:
         abort(409, f"Username {username} already in use")  # returns 409 error if user with same username already exists
-
-# do i need to worry about adding new user credentials to the authenticator API?
 
 
 def update_user(user_id, user_data): # update user data (username / email)

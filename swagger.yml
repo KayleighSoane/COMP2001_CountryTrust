@@ -11,37 +11,6 @@ servers:
 components:
   schemas:
 
-    UserInput: # schema for request input when creating or updating a user
-      type: object
-      required: # email not required. in put, including it will update it but omitting it will leave it as-is. in post, omitting it will leave it as null. 
-        - Username
-      properties:
-        Username:
-          type: string
-        Email:
-          type: string
-          format: email
-          nullable: true
-
-    User:
-      type: object
-      required:
-        - UserId
-        - Username
-        - Role
-      properties:
-        UserId:
-          type: integer
-          readOnly: true
-        Username:
-          type: string
-        Email:
-          type: string
-          format: email
-          nullable: true
-        Role:
-          type: string
-
     Authentication:
       type: object
       required:
@@ -54,6 +23,51 @@ components:
         Password:
           type: string
           format: password
+
+    UserInput: # schema for request input when creating or updating a user
+      type: object
+      required: # email not required. in put, including it will update it but omitting it will leave it as-is. in post, omitting it will leave it as null. 
+        - Username
+      properties:
+        Username:
+          type: string
+        Email:
+          type: string
+          format: email
+          nullable: true
+
+    User: # schema output from API
+      type: object
+      required:
+        - UserId
+        - Username
+        - Email
+        - Role
+        - profile
+        - usersettings
+        - usertrails
+      properties:
+        UserId:
+          type: integer
+          readOnly: true
+        Username:
+          type: string
+        Email:
+          type: string
+          format: email
+          nullable: true
+        Role:
+          type: string
+        profile:
+          $ref: '#/components/schemas/Profile'
+        usersettings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSettings'
+        usertrails:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserTrails'
 
     SettingInput: # schema for request input when creating or updating a setting
       type: object
@@ -110,7 +124,88 @@ components:
           type: integer
           readOnly: true
 
+    ProfileInput: # User input schema when defining updated cells. doesnt include user or profile id
+      type: object
+      properties:
+        Location:
+          type: string
+          nullable: true
+        Bio:
+          type: string
+          nullable: true
+        Weight:
+          type: number
+          format: float
+          nullable: true
+        Height:
+          type: number
+          format: float
+          nullable: true
+        DOB:
+          type: string
+          format: date
+          nullable: true
+
+    Profile:
+      type: object
+      required:
+        - ProfileId  
+        - UserId
+      properties:
+        ProfileId:
+          type: integer
+          readOnly: true
+        UserId:
+          type: integer
+          readOnly: true
+        Location:
+          type: string
+          nullable: true
+        Bio:
+          type: string
+          nullable: true
+        Weight:
+          type: number
+          format: float
+          nullable: true
+        Height:
+          type: number
+          format: float
+          nullable: true
+        DOB:
+          type: string
+          format: date
+          nullable: true
+
+    PublicProfile:
+      type: object
+      required:
+        - UserId
+        - Username
+      properties:
+        UserId:
+          type: integer
+          readOnly: true
+        Username:
+          type: string
+          readOnly: true
+        Location:
+          type: string
+          nullable: true
+        Bio:
+          type: string
+          nullable: true
+
   parameters: 
+
+    CurrentUserId:
+      name: current_userid
+      description: The ID of the current user used for authentication and authorization
+      in: query
+      required: true
+      schema:
+        type: integer
+
     UserId: 
       name: user_id
       description: The ID of the user
@@ -170,6 +265,8 @@ paths:
       tags:
         - Users
       summary: Get all users
+      parameters:
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: A list of users
@@ -179,6 +276,18 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/User'
+        '403':
+          description: User does not have permission to view users
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Access denied. Admin privileges required.
 
     post:
       operationId: users.create_user
@@ -343,6 +452,8 @@ paths:
       tags:
         - Settings
       summary: Create a new setting
+      parameters:
+        - $ref: '#/components/parameters/CurrentUserId'
       requestBody:
         x-body-name: setting_data
         description: Setting object that needs to be added
@@ -431,6 +542,7 @@ paths:
       summary: Update a setting by ID
       parameters:
         - $ref: '#/components/parameters/SettingId'
+        - $ref: '#/components/parameters/CurrentUserId'
       requestBody:
         x-body-name: setting_data
         required: true
@@ -477,6 +589,7 @@ paths:
       summary: Delete a setting by ID
       parameters:
         - $ref: '#/components/parameters/SettingId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: Setting deleted successfully
@@ -718,10 +831,96 @@ paths:
                     type: string
                     example: Trail with id 21 does not exist for user with id 21.
 
+  /users/{user_id}/profile:
 
-  # /users/{user_id}/profile
-  # # get user profile information (username, email, role) by user ID
+    get:
+      operationId: profile.get_userprofile
+      tags:
+        - User Profile
+      summary: Get user profile by user ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User profile found
+          content:
+            application/json:
+              schema:
+                  $ref: '#/components/schemas/Profile'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User with id 21 does not exist.
 
-  # /users/{user_id}/trails
-  # # get user trails information (trails completed, trails in progress) by user ID
+    put:
+      operationId: profile.update_userprofile
+      tags:
+        - User Profile
+      summary: Update user profile by user ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        x-body-name: profile_data
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: User profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: User with id 21 does not exist.
+
+  /users/{user_id}/public-profile:
+
+    get:
+      operationId: profile.get_public_profile
+      tags:
+        - User Profile
+      summary: Get public profile by user ID
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Public profile found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '404':
+          description: Public profile not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                    example: Public profile for user 21 not found.
+
 
