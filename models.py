@@ -45,7 +45,7 @@ class NewUserLog(db.Model): # logged when a new user is created, to keep track o
     __table_args__ = {"schema": "CW2"}
 
     LogId = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    UserId = db.Column(db.Integer, db.ForeignKey("CW2.Users.UserId"), nullable=False)
+    UserId = db.Column(db.Integer, nullable=False)
     Username = db.Column(db.String(50), nullable=False)
     CreatedAt = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: pytz.utc.localize(datetime.utcnow()))  # set default to current UTC time
 
@@ -53,11 +53,11 @@ class NewUserLog(db.Model): # logged when a new user is created, to keep track o
 # clases above user are dependent on user table, so user table must be defined last. Otherwise, the foreign key references will not work correctly.
 class User(db.Model):
     __tablename__ = "Users"
-    __table_args__ = {"schema": "CW2"}
+    __table_args__ = {"schema": "CW2", "implicit_returning": False}
 
     UserId = db.Column(db.Integer, primary_key=True, autoincrement=True)
     Username = db.Column(db.String(50), unique=True, nullable=False)
-    Email = db.Column(db.String(100), unique=True, nullable=True) # set to true so can create user with only username
+    Email = db.Column(db.String(100), nullable=True) # set null  to true so can create user with only username
     Role = db.Column(db.String(50), nullable=False)
     # since API authorizes credentials, don't have to store password. more secure.
     profile = db.relationship( 
