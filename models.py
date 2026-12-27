@@ -6,9 +6,6 @@ import pytz
 from config import db, ma
 
 
-# need views and triggers - vw_PublicProfile = from user and profile: userid, username, location, bio
-#                           trg_LogNewUser = when new user added, insert fields from user table into newuserlog table, with timestamp of creation.
-
 class Profile(db.Model):
     __tablename__ = "Profiles"
     __table_args__ = {"schema": "CW2"}
@@ -155,10 +152,7 @@ class TrailSchema(ma.SQLAlchemyAutoSchema):
 Profile_schema = ProfileSchema() 
 UserSettings_schema = UserSettingsSchema()
 UserTrails_schema = UserTrailsSchema()
-NewUserLog_schema = NewUserLogSchema()
 User_schema = UserSchema()
 Users_schema = UserSchema(many=True)  # used for read_all
 Setting_schema = SettingSchema()
 Settings_schema = SettingSchema(many=True) 
-Trail_schema = TrailSchema()
-Trails_schema = TrailSchema(many=True)  

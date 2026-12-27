@@ -9,9 +9,8 @@
 from sqlalchemy import text
 from flask import abort
 
-import requests
 from config import db
-from models import Profile, User, Profile_schema, Setting, UserSettings, User, User_schema, Users_schema, UserSettings_schema
+from models import Profile, User, Profile_schema, User
 
 def get_userprofile(user_id):
     profile = Profile.query.filter_by(UserId=user_id).first()
@@ -19,6 +18,7 @@ def get_userprofile(user_id):
         return Profile_schema.dump(profile), 200
     else:
         abort(404, f"User {user_id} not found")
+
 
 def update_userprofile(user_id, profile_data):
     existing_profile = Profile.query.filter_by(UserId=user_id).first() # returns profile object if found, else None
@@ -30,6 +30,7 @@ def update_userprofile(user_id, profile_data):
         return Profile_schema.dump(updated_profile), 200
     else :
         abort(404, f"User {user_id} not found")  # returns 404 error if user not found
+
 
 def get_public_profile(user_id):
     user = User.query.get(user_id)

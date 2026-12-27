@@ -11,17 +11,22 @@
 
 from flask import abort
 
-from users import check_admin_role
+from users import check_admin
 from config import db
 from models import Setting, Setting_schema, Settings_schema, UserSettings, User, UserSettings_schema
 
 
-def get_all_settings():
+def get_all_settings(current_userid):
+    check_admin(current_userid)  # admin only. users should see all settings in their own tables
+
     settings = Setting.query.all()
     return Settings_schema.dump(settings)  # returns list of all settings in JSON format
 
 
-def get_setting_by_id(setting_id):
+
+def get_setting_by_id(setting_id, current_userid):
+    check_admin(current_userid)  # admin only
+
     setting = Setting.query.get(setting_id)
     if setting:
         return Settings_schema.dump(setting), 200
@@ -31,7 +36,7 @@ def get_setting_by_id(setting_id):
 
 
 def create_setting(current_userid, setting_data):
-    check_admin_role(current_userid)  # check if current user is admin, abort if not
+    check_admin(current_userid)  # check if current user is admin, abort if not
 
     setting_name = setting_data.get("SettingName")
     default_value = setting_data.get("DefaultValue")
@@ -57,7 +62,7 @@ def create_setting(current_userid, setting_data):
 
 # will not affect usersettings table - settingname and default value aren't stored there
 def update_setting(current_userid, setting_id, setting_data):
-    check_admin_role(current_userid)  # check if current user is admin, abort if not
+    check_admin(current_userid)  # check if current user is admin, abort if not
     
     existing_setting = Setting.query.get(setting_id) # returns setting object if found, else None
     if existing_setting:
@@ -71,7 +76,7 @@ def update_setting(current_userid, setting_id, setting_data):
 
 
 def delete_setting(current_userid, setting_id):
-    check_admin_role(current_userid)  # check if current user is admin, abort if not
+    check_admin(current_userid)  # check if current user is admin, abort if not
     
     existing_setting = Setting.query.get(setting_id)  # returns setting object if found, else None
     if existing_setting:

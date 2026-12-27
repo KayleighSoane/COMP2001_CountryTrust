@@ -5,8 +5,7 @@
 # update user (name / email)
 # delete user
 
-# change so that users can only update their own data unless theyre an admin?
-# = owner-or-admin
+# NewUserLog is an internal table for logging new users, not exposed to the frontend. It is populated by a trigger when a new user is created.
 
 from flask import abort
 
@@ -42,21 +41,20 @@ def authenticate_user(email, password):
         return None
 
 
-# For admin-only endpoints, needs to check current user's role
+# For admin-only endpoints
 # simple, uses user-inputted user id. Real-world apps would use authorization tokens.
-def check_admin_role(current_userid):
-    if not current_userid:
-        abort(400, "Current user id is required")  # returns 400 error if current user id is not provided and stops function from continuing
+def check_admin(current_userid):
     current_user = User.query.get(current_userid) # gets matching user from database
+
     if current_user is None:
         abort(404, f"User {current_userid} not found")  # returns 404 error if user not found
-    elif current_user.Role != "admin": # checks if user in database contains admin role
-        abort(403, "Access denied. Admin privileges required.")
-    else: 
+    if current_user.Role == "admin": # checks if user in database contains admin role
         return True, 200
+    else: abort(403, "Admin role required")  # returns 403 error if user is not an admin
+
 
 def get_all_users(current_userid):
-    check_admin_role(current_userid)  # check if current user is admin, abort if not
+    check_admin(current_userid)  # check if current user is admin, abort if not
 
     users = User.query.all()
     return Users_schema.dump(users)  # returns list of all users in JSON format

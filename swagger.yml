@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   title: Country Trust API
   version: 1.0.0
-  description: API for the Country Trust application.
+  description: API for the Country Trust application
 
 servers:
   - url: "/api"
@@ -200,7 +200,7 @@ components:
 
     CurrentUserId:
       name: current_userid
-      description: The ID of the current user used for authentication and authorization
+      description: ID for the current user session to authorize access to admin-only endpoints
       in: query
       required: true
       schema:
@@ -208,7 +208,7 @@ components:
 
     UserId: 
       name: user_id
-      description: The ID of the user
+      description: The ID of the user being accessed or modified
       in: path
       required: true
       schema:
@@ -216,7 +216,7 @@ components:
 
     SettingId:
       name: setting_id
-      description: The ID of the setting
+      description: The ID of the setting being accessed or modified
       in: path
       required: true
       schema:
@@ -224,7 +224,7 @@ components:
 
     TrailId:
       name: trail_id
-      description: The ID of the trail
+      description: The ID of the trail being accessed or modified
       in: path
       required: true
       schema:
@@ -437,9 +437,11 @@ paths:
       tags:
         - Settings
       summary: Get all settings
+      parameters:
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
-          description: A list of settings
+          description: List of all existing settings
           content:
             application/json:
               schema:
@@ -515,6 +517,7 @@ paths:
       summary: Get a setting by ID
       parameters:
         - $ref: '#/components/parameters/SettingId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: Setting found
