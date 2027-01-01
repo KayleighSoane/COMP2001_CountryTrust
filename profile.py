@@ -11,8 +11,10 @@ from flask import abort
 
 from config import db
 from models import Profile, User, Profile_schema, User
+from users import owneroradmin
 
-def get_userprofile(user_id):
+def get_userprofile(current_userid, user_id): # not visible to public, contains private data (weight, dob)
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     profile = Profile.query.filter_by(UserId=user_id).first()
     if profile:
         return Profile_schema.dump(profile), 200
@@ -20,7 +22,9 @@ def get_userprofile(user_id):
         abort(404, f"User {user_id} not found")
 
 
-def update_userprofile(user_id, profile_data):
+
+def update_userprofile(current_userid, user_id, profile_data):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     existing_profile = Profile.query.filter_by(UserId=user_id).first() # returns profile object if found, else None
 
     if existing_profile:
@@ -32,11 +36,11 @@ def update_userprofile(user_id, profile_data):
         abort(404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
-def get_public_profile(user_id):
+def get_public_profile(user_id): # no useroradmin check, any user can view any public profile
     user = User.query.get(user_id)
     if (user is None):
         abort(404, f"User {user_id} not found")  # returns 404 error if user not found
-    query = text("SELECT * FROM CW2.vw_PublicProfile WHERE UserId = :user_id")
+    query = text("SELECT * FROM CW2.vw_PublicProfile WHERE UserId = :user_id") # parameterized
     result = db.session.execute(query, {'user_id': user_id}).mappings().one_or_none() 
     if result:
         return dict(result), 200

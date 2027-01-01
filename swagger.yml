@@ -24,17 +24,38 @@ components:
           type: string
           format: password
 
-    UserInput: # schema for request input when creating or updating a user
+    UserUpdate: # schema for request input when updating a user
       type: object
-      required: # email not required. in put, including it will update it but omitting it will leave it as-is. in post, omitting it will leave it as null. 
-        - Username
+      minProperties: 1 # at least one property must be provided for update
       properties:
-        Username:
+        Username: 
           type: string
+          minLength: 1
+          maxLength: 50
         Email:
           type: string
           format: email
+          maxLength: 100
           nullable: true
+
+    UserCreation: # schema when making an account, requiring password field
+      type: object
+      required:
+        - Username
+        - Password
+      properties:
+        Username:
+          type: string
+          minLength: 1
+          maxLength: 50
+        Email:
+          type: string
+          format: email
+          maxLength: 100
+          nullable: true
+        Password:
+          type: string
+          format: password
 
     User: # schema output from API
       type: object
@@ -77,8 +98,12 @@ components:
       properties:
         SettingName:
           type: string
+          minLength: 1
+          maxLength: 100
         DefaultValue:
           type: string
+          minLength: 1
+          maxLength: 50
 
     Settings: # schema for request response / output from API call
       type: object
@@ -110,6 +135,9 @@ components:
           readOnly: true
         SettingChoice:
           type: string
+          minLength: 1
+          maxLength: 50
+
 
     UserTrails: # schema for request response / output from API call
       type: object
@@ -129,9 +157,11 @@ components:
       properties:
         Location:
           type: string
+          maxLength: 100
           nullable: true
         Bio:
           type: string
+          maxLength: 500
           nullable: true
         Weight:
           type: number
@@ -200,7 +230,7 @@ components:
 
     CurrentUserId:
       name: current_userid
-      description: ID for the current user session to authorize access to admin-only endpoints
+      description: Demo-only caller ID used by the application's owner/admin checks. This client-supplied ID is not secure authentication.
       in: query
       required: true
       schema:
@@ -301,7 +331,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserInput'
+              $ref: '#/components/schemas/UserCreation'
       responses:
         '201':
           description: User created successfully
@@ -343,6 +373,7 @@ paths:
       summary: Get a user by ID
       parameters:
         - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User found
@@ -362,21 +393,24 @@ paths:
                   message:
                     type: string
                     example: User 21 not found.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
-    put: # even if only one field is changed, whole user object is sent through put operation and the whole thing is re-saved, including the one updated field.
+    patch:
       operationId: users.update_user
       tags:
         - Users
       summary: Update a user by ID
       parameters:
         - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/CurrentUserId'
       requestBody:
         x-body-name: user_data
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserInput'
+              $ref: '#/components/schemas/UserUpdate'
       responses:
         '200':
           description: User updated successfully
@@ -396,6 +430,8 @@ paths:
                   message:
                     type: string
                     example: User with id 21 does not exist.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
     delete:
       operationId: users.delete_user
@@ -404,6 +440,7 @@ paths:
       summary: Delete a user by ID
       parameters:
         - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User deleted successfully
@@ -429,6 +466,8 @@ paths:
                   message:
                     type: string
                     example: User with id 21 does not exist.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
   /settings:
 
@@ -448,6 +487,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Settings'
+        '403':
+          description: Caller is not an administrator.
 
     post:
       operationId: settings.create_setting
@@ -537,6 +578,8 @@ paths:
                   message:
                     type: string
                     example: Setting with id 21 does not exist.
+        '403':
+          description: Caller is not an administrator.
 
     put:
       operationId: settings.update_setting
@@ -640,6 +683,7 @@ paths:
       summary: Get user settings by user ID
       parameters:
         - $ref: '#/components/parameters/UserId' # input is user id
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User settings found
@@ -661,6 +705,8 @@ paths:
                   message:
                     type: string
                     example: User 21 not found.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
   /users/{user_id}/settings/{setting_id}: # update user setting info by user id and setting id
 
@@ -672,6 +718,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UserId'
         - $ref: '#/components/parameters/SettingId' 
+        - $ref: '#/components/parameters/CurrentUserId'
       requestBody:
         x-body-name: setting_choice
         required: true
@@ -698,6 +745,8 @@ paths:
                   message:
                     type: string
                     example: UserSetting with user id 21 and setting id 21 not found.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
   /users/{user_id}/trails: # get user trails info by user id
 
@@ -708,6 +757,7 @@ paths:
       summary: Get user trails by user ID
       parameters:
         - $ref: '#/components/parameters/UserId' # input is user id
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User trails found
@@ -729,6 +779,8 @@ paths:
                   message:
                     type: string
                     example: User 21 not found.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
   /users/{user_id}/trails/{trail_id}:
 
@@ -740,6 +792,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UserId'
         - $ref: '#/components/parameters/TrailId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User trail found
@@ -759,6 +812,8 @@ paths:
                   message:
                     type: string
                     example: Trail with id 21 does not exist for user with id 21.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
     post:
       operationId: trails.add_usertrail
@@ -768,6 +823,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UserId'
         - $ref: '#/components/parameters/TrailId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '201':
           description: User trail added successfully
@@ -787,6 +843,8 @@ paths:
                   message:
                     type: string
                     example: Trail with id 21 already exists for user with id 21.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
         '404':
           description: User or trail not found
           content:
@@ -808,6 +866,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UserId'
         - $ref: '#/components/parameters/TrailId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User trail deleted successfully
@@ -833,6 +892,8 @@ paths:
                   message:
                     type: string
                     example: Trail with id 21 does not exist for user with id 21.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
   /users/{user_id}/profile:
 
@@ -843,6 +904,7 @@ paths:
       summary: Get user profile by user ID
       parameters:
         - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/CurrentUserId'
       responses:
         '200':
           description: User profile found
@@ -862,6 +924,8 @@ paths:
                   message:
                     type: string
                     example: User with id 21 does not exist.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
     put:
       operationId: profile.update_userprofile
@@ -870,6 +934,7 @@ paths:
       summary: Update user profile by user ID
       parameters:
         - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/CurrentUserId'
       requestBody:
         x-body-name: profile_data
         required: true
@@ -896,6 +961,8 @@ paths:
                   message:
                     type: string
                     example: User with id 21 does not exist.
+        '403':
+          description: Caller is neither an administrator nor the owner of this user.
 
   /users/{user_id}/public-profile:
 

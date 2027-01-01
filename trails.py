@@ -12,8 +12,10 @@ from flask import abort
 
 from config import db
 from models import Trail, User, UserTrails, UserTrails_schema
+from users import owneroradmin
 
-def get_usertrails(user_id):
+def get_usertrails(current_userid, user_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id)
     if user:
         usertrails = UserTrails.query.filter_by(UserId=user_id).all()  # get all trails for the user
@@ -22,7 +24,9 @@ def get_usertrails(user_id):
         abort(404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
-def get_usertrail(user_id, trail_id):
+
+def get_usertrail(current_userid, user_id, trail_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id)
     if user: 
         user_trail = UserTrails.query.filter_by(UserId=user_id, TrailId=trail_id).first()
@@ -34,7 +38,9 @@ def get_usertrail(user_id, trail_id):
         abort(404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
-def add_usertrail(user_id, trail_id):
+
+def add_usertrail(current_userid, user_id, trail_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id)
     trail = Trail.query.get(trail_id) # checks trail id exists
 
@@ -53,7 +59,9 @@ def add_usertrail(user_id, trail_id):
         abort(404, f"Trail {trail_id} not found")  # returns 404 error if trail not found
 
 
-def delete_usertrail(user_id, trail_id):
+
+def delete_usertrail(current_userid, user_id, trail_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id)  
     if user:
         existing_user_trail = UserTrails.query.filter_by(UserId=user_id, TrailId=trail_id).first()

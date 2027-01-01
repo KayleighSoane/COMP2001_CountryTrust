@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Country Trust</title>
 </head>
+
 <body>
     <header>
         <h1>Country Trust</h1>
@@ -13,20 +15,38 @@
 
     <main>
         <section>
-            <h2>Users</h2>
-            {% for user in users %}
+            <h2>User data</h2>
+
+            {% for user in users %} <!-- {% %} and {{ }} are Jinja syntax. Has automatic escaping enabled so content is text only -->
+
                 <article>
                     <h3>{{ user.Username }}</h3>
                     <p>Email: {{ user.Email or "Not provided" }}<br>
                         Role: {{ user.Role }}</p>
 
+                    <h4>Profile</h4>
                     {% if user.profile %}
-                        <h4>Profile</h4>
-                        <p>Location: {{ user.profile.Location or "Not provided" }}<br>
-                            Bio: {{ user.profile.Bio or "Not provided" }}<br>
-                            Weight: {{ user.profile.Weight or "Not provided" }}<br>
-                            Height: {{ user.profile.Height or "Not provided" }}<br>
-                            Date of birth: {{ user.profile.DOB or "Not provided" }}</p>
+                        <ul>
+                            <li>Location: {{ user.profile.Location or "Not provided" }}</li>
+                            <li>Bio: {{ user.profile.Bio or "Not provided" }}</li>
+                            <li>Weight: {{ user.profile.Weight or "Not provided" }}</li>
+                            <li>Height: {{ user.profile.Height or "Not provided" }}</li>
+                            <li>Date of birth: {{ user.profile.DOB or "Not provided" }}</li>
+                        </ul>
+                    {% else %}
+                        <p>No profile information available.</p>
+                    {% endif %}
+                    
+                    <h4> Public Profile </h4>
+                    {% if publicprofile %}
+                        <ul>
+                            {% for profile in publicprofile %}
+                                <li>Username: {{ profile.Username }}</li>
+                                <li>Bio: {{ profile.Bio or "Not provided" }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No public profile information available.</p>
                     {% endif %}
 
                     <h4>Saved trails</h4>
@@ -37,81 +57,79 @@
                             {% endfor %}
                         </ul>
                     {% else %}
-                        <p>No saved trails.</p>
+                        <p>No saved trails found.</p>
                     {% endif %}
 
-                    <h4>Settings</h4>
+                    <h4>User Settings</h4>
                     {% if user.usersettings %}
                         <ul>
                             {% for user_setting in user.usersettings %}
-                                <li>Setting ID {{ user_setting.SettingId }}: {{ user_setting.SettingChoice }}</li>
+                                <li>Setting {{ user_setting.SettingId }}: {{ user_setting.SettingChoice }}</li>
                             {% endfor %}
                         </ul>
                     {% else %}
-                        <p>No settings.</p>
+                        <p>No user settings found.</p>
                     {% endif %}
+
                 </article>
+
             {% else %}
                 <p>No users found.</p>
             {% endfor %}
+
         </section>
 
         <section>
-            <h2>Settings</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Setting ID</th>
-                        <th>Name</th>
-                        <th>Default value</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for setting in settings %}
-                        <tr>
-                            <td>{{ setting.SettingId }}</td>
-                            <td>{{ setting.SettingName }}</td>
-                            <td>{{ setting.DefaultValue }}</td>
-                        </tr>
-                    {% else %}
-                        <tr><td colspan="2">No settings found.</td></tr>
+            <h2>Master Trails (Trail Service reference data)</h2>
+           
+            {% if trails %}
+           
+                <p>List of all trails:</p>
+                <ul>
+                    {% for trail in trails %}
+                        <li>(ID: {{ trail.TrailId }}) {{ trail.TrailName }}</li>
                     {% endfor %}
-                </tbody>
-            </table>
+                </ul>
+
+            {% else %}
+                <p>No trails found.</p>
+            {% endif %}
+
         </section>
 
         <section>
-            <h2>Trails (local Trail Service reference data)</h2>
-            <ul>
-                {% for trail in trails %}
-                    <li>(ID: {{ trail.TrailId }}) {{ trail.TrailName }}</li>
-                {% else %}
-                    <li>No trails found.</li>
-                {% endfor %}
-            </ul>
-        </section>
-
-        <section>
-            <h2>New user logs</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Username</th>
-                        <th>Created</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for log in newuserlog %}
+            <h2>Master Settings - Admin Only</h2>
+            
+            {% if settings %}
+            
+                <p>List of all settings:</p>
+                <table>
+                    <thead>
                         <tr>
-                            <td>{{ log.Username }}</td>
-                            <td>{{ log.CreatedAt }}</td>
+                            <th>Setting ID</th>
+                            <th>Name</th>
+                            <th>Default value</th>
                         </tr>
-                    {% else %}
-                        <tr><td colspan="2">No user logs found.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {% for setting in settings %}
+                            <tr>
+                                <td>{{ setting.SettingId }}</td>
+                                <td>{{ setting.SettingName }}</td>
+                                <td>{{ setting.DefaultValue }}</td>
+                            </tr>
+                        {% endfor %}
+                        
+                    </tbody>
+                </table>
+
+            {% else %}
+                <p>No settings found.</p>
+            {% endif %}
+
         </section>
+
     </main>
+
 </body>
 </html>

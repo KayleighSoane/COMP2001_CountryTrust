@@ -52,6 +52,16 @@ def check_admin(current_userid):
         return True, 200
     else: abort(403, "Admin role required")  # returns 403 error if user is not an admin
 
+# this is not how normal owner-or-adin works but it allows me to demonstrate the function
+def owneroradmin(current_userid, target_userid): # current is the user making the request, target is the user whose data is being accessed
+    current_user = User.query.get(current_userid) 
+
+    if current_user is None:
+        abort(404, f"User {current_userid} not found")  
+    if current_user.Role == "admin" or current_user.UserId == target_userid: # checks if user in database contains admin role or is the owner of the data being accessed
+        return True, 200
+    else: abort(403, "Admin role or owner required") 
+
 
 def get_all_users(current_userid):
     check_admin(current_userid)  # check if current user is admin, abort if not
@@ -60,8 +70,8 @@ def get_all_users(current_userid):
     return Users_schema.dump(users)  # returns list of all users in JSON format
 
 
-# used to get a a single user's data
-def get_user_by_id(user_id):
+def get_user_by_id(current_userid, user_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id) # query.get searches for the primary key (user id) and returns the user object if found, else None
     if user:
         return User_schema.dump(user), 200
@@ -69,9 +79,13 @@ def get_user_by_id(user_id):
         abort (404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
-def create_user(user_data): 
-    username = user_data.get("Username")
-    if not (username): abort(400, "Username is required")  # returns 400 error if username is not provided and stops function from continuing
+def create_user(createuser_data): 
+    username = createuser_data.get("Username")
+    password = createuser_data.get("Password")
+
+    if not (username and password): 
+        abort(400, "Both username and password are required")
+    # required password is enforced by swagger but not stored in the database
 
     existing_user = User.query.filter_by(Username=username).first()  # check if user with same username already exists
     if existing_user is None:
@@ -93,20 +107,32 @@ def create_user(user_data):
         abort(409, f"Username {username} already in use")  # returns 409 error if user with same username already exists
 
 
-def update_user(user_id, user_data): # update user data (username / email)
-    existing_user = User.query.get(user_id) # returns user object if found, else None
+def update_user(current_userid, user_id, user_data): # update user data (username / email)
+    # this allows users to change their email. However, if the email is changed, the authenticator won't work because you can't change the email in the authenticator. This is a limitation of the authenticator, not the API.
+    # also doesnt enforce password change because this isnt enforced in the authenticator. would be included in real-world apps.
+    
+    owneroradmin(current_userid, user_id) 
 
-    if existing_user:
-        maintain_role = {**user_data, "Role": existing_user.Role}  # maintain the existing role, ensure it can't be changed through API
-        updated_user = User_schema.load(maintain_role, instance=existing_user, session=db.session)  # load user data into exising user model
-        db.session.merge(updated_user)  # merge changes into existing user object
-        db.session.commit()  # commit changes to database
-        return User_schema.dump(updated_user), 200
-    else :
-        abort(404, f"User {user_id} not found")  # returns 404 error if user not found
+    existing_user = User.query.get(user_id) 
+    if existing_user is None: abort(404, f"User {user_id} not found")  # returns 404 error if user not found
 
+    if "Username" in user_data:
+        existing_username = User.query.filter_by(Username=user_data.get("Username")).first()
+        if existing_username and existing_username.UserId != user_id: abort(409, f"Username {user_data.get('Username')} already in use")
+        # checks to see if the new username is already in use by another user, not the current user. If it is, abort with 409 error. If not, continue with update.
 
-def delete_user(user_id):
+    maintain_role = {**user_data, "Role": existing_user.Role}  # maintain the existing role, ensure it can't be changed through API
+    updated_user = User_schema.load(
+        maintain_role, 
+        instance=existing_user, 
+        session=db.session,  # load user data into exising user model
+        partial=True
+    )
+    db.session.commit()  # commit changes to database
+    return User_schema.dump(updated_user), 200
+
+def delete_user(current_userid, user_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     existing_user = User.query.get(user_id) 
 
     if existing_user:

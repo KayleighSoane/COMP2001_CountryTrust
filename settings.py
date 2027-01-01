@@ -14,6 +14,7 @@ from flask import abort
 from users import check_admin
 from config import db
 from models import Setting, Setting_schema, Settings_schema, UserSettings, User, UserSettings_schema
+from users import owneroradmin
 
 
 def get_all_settings(current_userid):
@@ -90,7 +91,9 @@ def delete_setting(current_userid, setting_id):
         abort(404, f"Setting {setting_id} not found")  # returns 404 error if setting not found
 
 
-def get_usersettings(user_id):
+
+def get_usersettings(current_userid, user_id):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id)
     if user:
         return UserSettings_schema.dump(user.usersettings), 200  # returns list of all usersettings for the user in JSON format
@@ -98,7 +101,9 @@ def get_usersettings(user_id):
         abort(404, f"User {user_id} not found")  # returns 404 error if user not found
 
 
-def update_usersetting(user_id, setting_id, setting_choice):
+
+def update_usersetting(current_userid, user_id, setting_id, setting_choice):
+    owneroradmin(current_userid, user_id)  # check if current user is admin or owner of the data being accessed, abort if not
     user = User.query.get(user_id)
     setting = Setting.query.get(setting_id) # check they exist
     if (user and setting): # check that user exists, check that setting exists
